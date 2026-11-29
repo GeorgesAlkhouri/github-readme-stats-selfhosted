@@ -8,6 +8,12 @@ on:
   # Manual runs rebuild the current upstream version with the next revision.
   workflow_dispatch:
 
+# Only one release at a time. Two parallel runs would compute the same
+# revision and overwrite each other's image.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -17,7 +23,13 @@ jobs:
       id-token: write
       security-events: write
 
-    if: github.event_name == 'workflow_dispatch' || github.actor == 'renovate[bot]'
+    # Release on manual runs and whenever a Renovate update lands on main.
+    # The actor covers auto-merged pull requests. The commit author covers
+    # Renovate pull requests that a human merged, e.g. major upstream updates.
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || github.actor == 'renovate[bot]'
+      || contains(github.event.commits.*.author.name, 'renovate[bot]')
 
     steps:
       - name: Checkout
@@ -25,7 +37,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Compute next version tag
+      - name: Compute and reserve next version tag
         id: version
         run: |
           # Image version = upstream release version + own revision counter,
@@ -52,6 +64,12 @@ jobs:
           echo "Upstream version: ${upstream_version}"
           echo "Last revision:    ${last_revision:-none}"
           echo "New tag:          ${new_tag}"
+
+          # Reserve the version before anything is published. A later run can
+          # then never reuse this revision, even if this run fails halfway.
+          # A failed run therefore leaves a gap in the revision numbers.
+          git tag "${new_tag}" "${GITHUB_SHA}"
+          git push origin "refs/tags/${new_tag}"
 
           # Expose to later steps
           echo "new_tag=${new_tag}" >> "$GITHUB_OUTPUT"
@@ -128,7 +146,7 @@ jobs:
           sarif_file: trivy-results.sarif
           category: trivy-image
 
-      - name: Create GitHub release (creates tag if missing)
+      - name: Create GitHub release for the reserved tag
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3
         with:
           tag_name: ${{ env.NEW_TAG }}

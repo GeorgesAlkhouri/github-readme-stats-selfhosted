@@ -18,7 +18,7 @@
       "matchStrings": [
         "ARG GSE_VERSION=(?<currentValue>v\\d+\\.\\d+\\.\\d+)\\s+ARG GSE_REF=(?<currentDigest>[a-f0-9]{40})"
       ],
-      "datasourceTemplate": "github-tags",
+      "datasourceTemplate": "github-releases",
       "depNameTemplate": "stats-organization/github-stats-extended",
       "versioningTemplate": "semver"
     }
@@ -45,7 +45,8 @@
         "stats-organization/github-stats-extended"
       ],
       "matchUpdateTypes": [
-        "major"
+        "major",
+        "digest"
       ],
       "automerge": false
     },
