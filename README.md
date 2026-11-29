@@ -34,23 +34,7 @@ The revision goes up when we rebuild the same upstream release (new Node.js base
 
 Use `2` or `2.3` to get rebuilds and upstream fixes automatically. Pin `2.3.1-1` (or its digest) if you want a fixed image.
 
-> **Note for update tools:** `2.3.1-1` follows the Debian/Alpine package convention, not Semantic Versioning. Tools that expect Semantic Versioning read `-1` as a pre-release or as a variant suffix and can miss new revisions. If Renovate manages this image for you, pick one of these:
->
-> - Pin a moving tag together with its digest, e.g. `2.3.1@sha256:…`. Renovate then updates the digest on every rebuild.
-> - Pin the full tag and tell Renovate how to read it:
->
->   ```json
->   {
->     "packageRules": [
->       {
->         "matchPackageNames": ["/github-readme-stats-selfhosted$/"],
->         "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<build>\\d+)$"
->       }
->     ]
->   }
->   ```
-
-> **Upgrading from `1.x`:** Up to `v1.36.0` this repo used its own `1.X.0` versions, because upstream had no up-to-date releases back then. Those tags stay available but get no more updates. Switch to `2` (or `latest`) to keep receiving updates. There are no breaking changes between `1.36.0` and `2.3.1-1`: both contain upstream `v2.3.1`.
+> **Upgrading from `1.x`:** Up to `v1.37.0` this repo used its own `1.X.0` versions, because upstream had no up-to-date releases back then. Those tags stay available but get no more updates. Switch to `2` (or `latest`) to keep receiving updates. There are no breaking changes between `1.37.0` and `2.3.1-1`: both contain the backend of upstream `v2.3.1`.
 
 ## 🐳 Upstream image vs. this image
 
