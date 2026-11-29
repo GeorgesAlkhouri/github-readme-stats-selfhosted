@@ -5,12 +5,8 @@ on:
   push:
     branches:
       - main
+  # Manual runs rebuild the current upstream version with the next revision.
   workflow_dispatch:
-    inputs:
-      new_version:
-        description: "Optional release version (e.g. 1.3.0 or v1.3.0). Leave empty to auto-bump minor."
-        required: false
-        type: string
 
 jobs:
   release:
@@ -31,35 +27,41 @@ jobs:
 
       - name: Compute next version tag
         id: version
-        env:
-          INPUT_NEW_VERSION: ${{ github.event.inputs.new_version || '' }}
         run: |
-          # If manual input is provided, use that; otherwise bump minor
-          if [ -n "${INPUT_NEW_VERSION}" ]; then
-            echo "Using manually provided version: ${INPUT_NEW_VERSION}"
-            # Strip leading "v" if user provided it
-            new_version="${INPUT_NEW_VERSION#v}"
-          else
-            echo "No manual version provided, computing next minor..."
-            latest_tag=$(git describe --tags --abbrev=0 2>/dev/null || echo "v0.0.0")
-            version=${latest_tag#v}
-
-            IFS='.' read -r major minor patch <<<"$version"
-            minor=$((minor + 1))
-            new_version="$major.$minor.0"
-
-            echo "Latest tag:  $latest_tag"
+          # Image version = upstream release version + own revision counter,
+          # e.g. upstream v2.3.1 -> 2.3.1-1, 2.3.1-2, ... The revision grows
+          # with every rebuild of the same upstream version (base image,
+          # Alpine fixes, Dockerfile changes) and restarts at 1 for a new one.
+          upstream_tag=$(sed -nE 's/^ARG GSE_VERSION=(v[0-9]+\.[0-9]+\.[0-9]+)$/\1/p' Dockerfile)
+          if [ -z "${upstream_tag}" ]; then
+            echo "Could not read ARG GSE_VERSION from Dockerfile" >&2
+            exit 1
           fi
-          new_tag="v$new_version"
+          upstream_version="${upstream_tag#v}"
 
-          echo "Latest tag:  $latest_tag"
-          echo "New tag:     $new_tag"
-          echo "New version: $new_version"
+          last_revision=$(git tag --list "v${upstream_version}-*" \
+            | sed "s/^v${upstream_version}-//" \
+            | grep -E '^[0-9]+$' \
+            | sort -n | tail -n 1)
+          revision=$(( ${last_revision:-0} + 1 ))
+
+          new_version="${upstream_version}-${revision}"
+          new_tag="v${new_version}"
+          IFS='.' read -r major minor _ <<<"${upstream_version}"
+
+          echo "Upstream version: ${upstream_version}"
+          echo "Last revision:    ${last_revision:-none}"
+          echo "New tag:          ${new_tag}"
 
           # Expose to later steps
-          echo "new_tag=$new_tag" >> "$GITHUB_OUTPUT"
-          echo "NEW_TAG=$new_tag" >> "$GITHUB_ENV"
-          echo "NEW_VERSION=$new_version" >> "$GITHUB_ENV"
+          echo "new_tag=${new_tag}" >> "$GITHUB_OUTPUT"
+          {
+            echo "NEW_TAG=${new_tag}"
+            echo "NEW_VERSION=${new_version}"
+            echo "UPSTREAM_VERSION=${upstream_version}"
+            echo "UPSTREAM_MINOR=${major}.${minor}"
+            echo "UPSTREAM_MAJOR=${major}"
+          } >> "$GITHUB_ENV"
 
       - name: Login to GitHub Container Registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
@@ -87,10 +89,18 @@ jobs:
           images: |
             ghcr.io/${{ github.repository_owner }}/github-readme-stats-selfhosted
             docker.io/${{ secrets.DOCKERHUB_USERNAME }}/github-readme-stats-selfhosted
+          # The first tag is immutable and sets org.opencontainers.image.version.
+          # The others always move to the newest revision.
+          flavor: |
+            latest=false
           tags: |
-            type=semver,pattern={{version}},value=${{ env.NEW_TAG }}
-            type=semver,pattern={{major}}.{{minor}},value=${{ env.NEW_TAG }}
-            type=semver,pattern={{major}},value=${{ env.NEW_TAG }}
+            type=raw,value=${{ env.NEW_VERSION }}
+            type=raw,value=${{ env.UPSTREAM_VERSION }}
+            type=raw,value=${{ env.UPSTREAM_MINOR }}
+            type=raw,value=${{ env.UPSTREAM_MAJOR }}
+            type=raw,value=latest
+          labels: |
+            io.github.stats-organization.github-stats-extended.version=${{ env.UPSTREAM_VERSION }}
 
       - name: Build and push multi-arch image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7

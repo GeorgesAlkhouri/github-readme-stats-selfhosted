@@ -4,14 +4,17 @@ RUN apk add --no-cache git
 
 WORKDIR /app
 
-# Renovate-managed commit SHA of the stable upstream release branch.
-# Renovate only exposes upstream commits after a seven-day waiting period.
-# renovate: datasource=custom.github-stats-extended-aged depName=github-stats-extended packageName=stats-organization/github-stats-extended currentValue=0
+# Renovate-managed upstream release tag and the commit it points to.
+# Renovate only proposes a new tag after a seven-day waiting period.
+# The image version is derived from GSE_VERSION (e.g. v2.3.1 -> 2.3.1-<revision>).
+# renovate: datasource=github-tags depName=stats-organization/github-stats-extended
+ARG GSE_VERSION=v2.3.1
 ARG GSE_REF=2227c135447bff1547418a1a21f3405e4b0c282b
 
-# 1) Clone upstream repo
-RUN git clone https://github.com/stats-organization/github-stats-extended.git . \
-  && git checkout "${GSE_REF}"
+# 1) Clone the upstream release tag and verify that it still points to the
+# pinned commit, so a moved tag can never change the build silently.
+RUN git clone --branch "${GSE_VERSION}" https://github.com/stats-organization/github-stats-extended.git . \
+  && test "$(git rev-parse HEAD)" = "${GSE_REF}"
 
 # 2) Install the pinned pnpm workspace and build the shared core package.
 RUN corepack enable \

@@ -12,9 +12,43 @@
 
 ## ✨ What this repo gives you
 
-Self-hosted build of GitHub Stats Extended, the actively maintained successor to github-readme-stats. It is packaged as a multi-arch Docker image (amd64/arm64) and synced with the stable upstream release branch after a seven-day waiting period. Images are automatically published to Docker Hub and GHCR for easy deployment on your own infra (Docker, Podman, Kubernetes, etc.).
+Self-hosted build of GitHub Stats Extended, the actively maintained successor to github-readme-stats. It is packaged as a multi-arch Docker image (amd64/arm64) and follows the upstream release tags after a seven-day waiting period. Images are automatically published to Docker Hub and GHCR for easy deployment on your own infra (Docker, Podman, Kubernetes, etc.).
 
-> Note: Image versions here are **independent of upstream tags**. Upstream doesn’t provide up-to-date releases, so this repo maintains its own semantic versions for published images. We use a semantic-style versioning scheme of `1.X.0`. Minor (`X`) increases track upstream changes; the major version only bumps if something unexpected and breaking happens.
+## 🏷️ Versioning
+
+Image versions follow the upstream release, plus a revision counter for our own rebuilds:
+
+```
+<upstream version>-<revision>     e.g. 2.3.1-1, 2.3.1-2, 2.4.0-1
+```
+
+The revision goes up when we rebuild the same upstream release (new Node.js base image, Alpine security fixes, Dockerfile changes). It starts at `1` again for every new upstream release.
+
+| Tag | Points to | Moves? |
+| --- | --- | --- |
+| `2.3.1-1` | exactly one build | no |
+| `2.3.1` | newest revision of upstream `2.3.1` | yes |
+| `2.3` | newest `2.3.x` build | yes |
+| `2` | newest `2.x` build | yes |
+| `latest` | newest build | yes |
+
+Use `2` or `2.3` to get rebuilds and upstream fixes automatically. Pin `2.3.1-1` (or its digest) if you want a fixed image.
+
+> **Upgrading from `1.x`:** Up to `v1.36.0` this repo used its own `1.X.0` versions, because upstream had no up-to-date releases back then. Those tags stay available but get no more updates. Switch to `2` (or `latest`) to keep receiving updates. There are no breaking changes between `1.36.0` and `2.3.1-1`: both contain upstream `v2.3.1`.
+
+## 🐳 Upstream image vs. this image
+
+Since `v2.3.0`, upstream also publishes an official image: `ghcr.io/stats-organization/github-stats-extended`. Pick the one that fits you:
+
+| | Upstream image | This image |
+| --- | --- | --- |
+| Contents | backend **and** frontend (wizard) | backend only (the stats cards) |
+| Base | `node:24-slim` (Debian) | `node:24-alpine`, pinned by digest |
+| Port | `80` | `9000` |
+| Package managers in the image | npm, corepack, pnpm | removed |
+| Vulnerability scan (Trivy) | no | yes, on every release |
+| Waiting period after a release | none | seven days |
+| Registries | GHCR | GHCR and Docker Hub |
 
 If you just want the public service, use GitHub Stats Extended.
 This repo is for people who like to own their infra. 😈
