@@ -16,25 +16,27 @@ Self-hosted build of GitHub Stats Extended, the actively maintained successor to
 
 ## 🏷️ Versioning
 
-Image versions follow the upstream release, plus a revision counter for our own rebuilds:
+Image versions follow the upstream release, plus a fourth number for our own rebuilds (the revision):
 
 ```
-<upstream version>-<revision>     e.g. 2.3.1-1, 2.3.1-2, 2.4.0-1
+<upstream version>.<revision>     e.g. 2.3.1.1, 2.3.1.2, 2.4.0.1
 ```
 
 The revision goes up when we rebuild the same upstream release (new Node.js base image, Alpine security fixes, Dockerfile changes). It starts at `1` again for every new upstream release. A revision number is skipped if its release run fails.
 
+The revision is separated by a dot, not a hyphen. Update tools such as Renovate read a suffix like `-1` as an image variant or pre-release and would miss new revisions.
+
 | Tag | Points to | Moves? |
 | --- | --- | --- |
-| `2.3.1-1` | exactly one build | no |
+| `2.3.1.1` | exactly one build | no |
 | `2.3.1` | newest revision of upstream `2.3.1` | yes |
 | `2.3` | newest `2.3.x` build | yes |
 | `2` | newest `2.x` build | yes |
 | `latest` | newest build | yes |
 
-Use `2` or `2.3` to get rebuilds and upstream fixes automatically. Pin `2.3.1-1` (or its digest) if you want a fixed image.
+Use `2` or `2.3` to get rebuilds and upstream fixes automatically. Pin `2.3.1.1` (or its digest) if you want a fixed image.
 
-> **Upgrading from `1.x`:** Up to `v1.37.0` this repo used its own `1.X.0` versions, because upstream had no up-to-date releases back then. Those tags stay available but get no more updates. Switch to `2` (or `latest`) to keep receiving updates. There are no breaking changes between `1.37.0` and `2.3.1-1`: both contain the backend of upstream `v2.3.1`.
+> **Upgrading from `1.x`:** Up to `v1.37.0` this repo used its own `1.X.0` versions, because upstream had no up-to-date releases back then. Those tags stay available but get no more updates. Switch to `2` (or `latest`) to keep receiving updates. There are no breaking changes between `1.37.0` and `2.3.1.1`: both contain the backend of upstream `v2.3.1`.
 
 ## 🐳 Upstream image vs. this image
 

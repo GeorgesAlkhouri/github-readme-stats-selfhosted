@@ -41,7 +41,7 @@ jobs:
         id: version
         run: |
           # Image version = upstream release version + own revision counter,
-          # e.g. upstream v2.3.1 -> 2.3.1-1, 2.3.1-2, ... The revision grows
+          # e.g. upstream v2.3.1 -> 2.3.1.1, 2.3.1.2, ... The revision grows
           # with every rebuild of the same upstream version (base image,
           # Alpine fixes, Dockerfile changes) and restarts at 1 for a new one.
           upstream_tag=$(sed -nE 's/^ARG GSE_VERSION=(v[0-9]+\.[0-9]+\.[0-9]+)$/\1/p' Dockerfile)
@@ -51,13 +51,15 @@ jobs:
           fi
           upstream_version="${upstream_tag#v}"
 
-          last_revision=$(git tag --list "v${upstream_version}-*" \
-            | sed "s/^v${upstream_version}-//" \
+          # The revision is a fourth number after a dot, not a "-1" suffix:
+          # update tools read a suffix as a variant or pre-release.
+          last_revision=$(git tag --list "v${upstream_version}.*" \
+            | sed "s/^v${upstream_version//./\\.}\\.//" \
             | grep -E '^[0-9]+$' \
             | sort -n | tail -n 1)
           revision=$(( ${last_revision:-0} + 1 ))
 
-          new_version="${upstream_version}-${revision}"
+          new_version="${upstream_version}.${revision}"
           new_tag="v${new_version}"
           IFS='.' read -r major minor _ <<<"${upstream_version}"
 

@@ -6,7 +6,7 @@ WORKDIR /app
 
 # Renovate-managed upstream release tag and the commit it points to.
 # Renovate only proposes a release seven days after upstream published it.
-# The image version is derived from GSE_VERSION (e.g. v2.3.1 -> 2.3.1-<revision>).
+# The image version is derived from GSE_VERSION (e.g. v2.3.1 -> 2.3.1.<revision>).
 # renovate: datasource=github-releases depName=stats-organization/github-stats-extended
 ARG GSE_VERSION=v2.3.1
 ARG GSE_REF=2227c135447bff1547418a1a21f3405e4b0c282b
